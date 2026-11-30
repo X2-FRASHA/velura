@@ -1,0 +1,33 @@
+/* Explain: Layout utilities for responsive sections and full-page layout. */
+.section-pad {
+    padding-top: clamp(3.25rem, 8vw, 8rem);
+    padding-bottom: clamp(3.25rem, 8vw, 8rem);
+}
+
+.section-tight {
+    padding-top: clamp(2.5rem, 6vw, 5.5rem);
+    padding-bottom: clamp(2.5rem, 6vw, 5.5rem);
+}
+
+.rule {
+    height: 1px;
+    border: 0;
+    margin: 0;
+    background: var(--border-color);
+}
+
+.page-hero {
+    background: linear-gradient(180deg, var(--surface-color) 0%, var(--background-color) 100%);
+}
+
+@media (max-width: 640px) {
+    .section-pad {
+        padding-top: 3rem;
+        padding-bottom: 3rem;
+    }
+
+    .section-tight {
+        padding-top: 2.5rem;
+        padding-bottom: 2.5rem;
+    }
+}

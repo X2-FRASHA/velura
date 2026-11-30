@@ -1,0 +1,163 @@
+// Explain: Product interactions for cart, quantity, size, gallery, and filtering
+/* VELURA — product interactions: add to cart, order now, quantity steps, size choice, gallery, category filter */
+(function () {
+    'use strict';
+
+    var selectedSize = null;
+
+    function productQty() {
+        var input = document.getElementById('productQty');
+        var value = input ? parseInt(input.value, 10) : 1;
+        if (!value || value < 1) { value = 1; }
+        if (value > 99) { value = 99; }
+        return value;
+    }
+
+    function currentSize() {
+        return selectedSize;
+    }
+
+    function rememberSize(uid, size) {
+        if (!uid || !size) { return; }
+        try { window.sessionStorage.setItem('velura_size_' + uid, size); } catch (error) { return; }
+    }
+
+    function addToCart(uid, amount) {
+        if (!window.OrderSystem) { return Promise.reject(new Error('unavailable')); }
+        return window.OrderSystem.addToCart({ unique_id_txt: uid }, amount);
+    }
+
+    function handleAdd(button) {
+        var uid = button.getAttribute('data-uid');
+        if (!uid) { return; }
+        rememberSize(uid, currentSize());
+        button.disabled = true;
+        addToCart(uid, productQty()).then(function (res) {
+            if (res && res.success) {
+                if (window.veluraToast) { window.veluraToast('تمت الإضافة إلى السلة', 'Added to your bag'); }
+                if (window.veluraRefreshCartCount) { window.veluraRefreshCartCount(); }
+            } else if (window.veluraToast) {
+                window.veluraToast('تعذّرت الإضافة، حاول مرة أخرى', 'Could not add, please try again', 'error');
+            }
+        }).catch(function () {
+            if (window.veluraToast) { window.veluraToast('تعذّرت الإضافة، حاول مرة أخرى', 'Could not add, please try again', 'error'); }
+        }).then(function () {
+            button.disabled = false;
+        });
+    }
+
+    function handleBuyNow(button) {
+        var uid = button.getAttribute('data-uid');
+        if (!uid) { return; }
+        rememberSize(uid, currentSize());
+        button.disabled = true;
+        addToCart(uid, productQty()).then(function (res) {
+            if (res && res.success) {
+                window.location.href = 'checkout.html';
+                return;
+            }
+            button.disabled = false;
+            if (window.veluraToast) { window.veluraToast('تعذّر إتمام الطلب، حاول مرة أخرى', 'Could not start the order, please try again', 'error'); }
+        }).catch(function () {
+            button.disabled = false;
+            if (window.veluraToast) { window.veluraToast('تعذّر إتمام الطلب، حاول مرة أخرى', 'Could not start the order, please try again', 'error'); }
+        });
+    }
+
+    function stepQuantity(step) {
+        var input = document.getElementById('productQty');
+        if (!input) { return; }
+        var value = (parseInt(input.value, 10) || 1) + step;
+        if (value < 1) { value = 1; }
+        if (value > 99) { value = 99; }
+        input.value = String(value);
+    }
+
+    function selectSize(button) {
+        document.querySelectorAll('[data-size]').forEach(function (chip) {
+            chip.classList.remove('is-active');
+        });
+        button.classList.add('is-active');
+        selectedSize = button.getAttribute('data-size');
+        rememberSize(button.getAttribute('data-uid'), selectedSize);
+    }
+
+    function swapMainImage(src, alt) {
+        var current = document.getElementById('galleryMain');
+        if (!current || !src) { return; }
+        var image = document.createElement('img');
+        image.id = 'galleryMain';
+        image.className = current.className;
+        image.alt = alt || current.alt;
+        image.setAttribute('sizes', current.getAttribute('sizes') || '100vw');
+        image.decoding = 'async';
+        image.src = src;
+        current.replaceWith(image);
+    }
+
+    function initGallery() {
+        var main = document.getElementById('galleryMain');
+        if (!main) { return; }
+        document.querySelectorAll('[data-gallery-thumb]').forEach(function (thumb) {
+            thumb.addEventListener('click', function () {
+                document.querySelectorAll('[data-gallery-thumb]').forEach(function (other) {
+                    other.classList.remove('is-active');
+                });
+                thumb.classList.add('is-active');
+                swapMainImage(thumb.getAttribute('data-src'), thumb.getAttribute('data-alt'));
+            });
+        });
+    }
+
+    function initFilter() {
+        var chips = document.querySelectorAll('[data-filter]');
+        if (!chips.length) { return; }
+        chips.forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                var value = chip.getAttribute('data-filter');
+                chips.forEach(function (other) { other.classList.remove('is-active'); });
+                chip.classList.add('is-active');
+                var visible = 0;
+                document.querySelectorAll('#shopGrid [data-category]').forEach(function (card) {
+                    var match = value === 'all' || card.getAttribute('data-category') === value;
+                    card.classList.toggle('is-hidden', !match);
+                    if (match) { visible += 1; }
+                });
+                var empty = document.getElementById('shopEmpty');
+                if (empty) { empty.classList.toggle('is-hidden', visible > 0); }
+            });
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var activeSize = document.querySelector('[data-size].is-active');
+        if (activeSize) {
+            selectedSize = activeSize.getAttribute('data-size');
+            rememberSize(activeSize.getAttribute('data-uid'), selectedSize);
+        }
+
+        document.addEventListener('click', function (event) {
+            var target = event.target;
+            if (!target || !target.closest) { return; }
+
+            var addButton = target.closest('[data-add-to-cart]');
+            if (addButton) { event.preventDefault(); handleAdd(addButton); return; }
+
+            var buyButton = target.closest('[data-buy-now]');
+            if (buyButton) { event.preventDefault(); handleBuyNow(buyButton); return; }
+
+            var qtyButton = target.closest('[data-qty-step]');
+            if (qtyButton) {
+                event.preventDefault();
+                stepQuantity(parseInt(qtyButton.getAttribute('data-qty-step'), 10) || 0);
+                return;
+            }
+
+            var sizeButton = target.closest('[data-size]');
+            if (sizeButton) { event.preventDefault(); selectSize(sizeButton); return; }
+        });
+
+        initGallery();
+        initFilter();
+    });
+})();

@@ -1,0 +1,161 @@
+/* Explain: Base reset, typography, responsive layout, and theming. */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    background: var(--background-color);
+    color: var(--text-color);
+    color-scheme: dark;
+    scroll-padding-top: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html[data-theme="light"] {
+    color-scheme: light;
+}
+
+body {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background: transparent;
+    color: var(--text-color);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.75;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+main {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+body::before {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--background-color);
+    background-image: url('https://files.cdn-files-a.com/uploads/12734502/normal_6b0de119354d9.png?ratio=21:9&format=avif');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    content: "";
+    pointer-events: none;
+}
+
+body::after {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(130% 95% at 70% 20%, rgba(11, 11, 12, 0.42) 0%, rgba(11, 11, 12, 0.8) 55%, rgba(11, 11, 12, 0.94) 100%);
+    content: "";
+    pointer-events: none;
+}
+
+html[data-theme="light"] body::after {
+    background: radial-gradient(130% 95% at 70% 20%, rgba(250, 250, 249, 0.6) 0%, rgba(250, 250, 249, 0.87) 55%, rgba(250, 250, 249, 0.96) 100%);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    margin: 0;
+    color: var(--text-color);
+    font-family: var(--font-heading);
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+p, figure, blockquote {
+    margin: 0;
+}
+
+ul, ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+img, video, svg, iframe, canvas, embed, object {
+    display: block;
+    max-width: 100%;
+}
+
+button, input, select, textarea {
+    font: inherit;
+    color: inherit;
+    max-width: 100%;
+}
+
+button, a, select, [role="button"] {
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+/* Language switch — only the active language stays in the layout */
+html[lang="ar"] [data-lang="en"],
+html[lang="en"] [data-lang="ar"] {
+    display: none !important;
+}
+
+/* Arabic never carries latin letter-spacing (it breaks the connected script) */
+html[lang="ar"] * {
+    letter-spacing: normal !important;
+}
+
+html[lang="ar"] .logo-word {
+    letter-spacing: 0.24em !important;
+}
+
+@media (min-width: 640px) {
+    html[lang="ar"] .logo-word {
+        letter-spacing: 0.3em !important;
+    }
+}
+
+.is-hidden {
+    display: none !important;
+}
+
+.dir-flip {
+    display: inline-block;
+}
+
+html[dir="rtl"] .dir-flip {
+    transform: scaleX(-1);
+}
+
+::selection {
+    background: var(--burgundy);
+    color: var(--on-primary);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+/* Mobile: keep form text at 16px so phones never auto-zoom a field into view */
+@media (max-width: 640px) {
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+}

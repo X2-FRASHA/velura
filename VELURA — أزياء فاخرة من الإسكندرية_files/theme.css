@@ -1,0 +1,76 @@
+/* Explain: Theme tokens for the serene luxury yoga studio identity. */
+:root {
+    /* VELURA — luxury palette: matte black, silver, burgundy */
+    --burgundy: #7A1F2B;
+    --burgundy-soft: rgba(122, 31, 43, 0.22);
+    --silver: #C9C9CE;
+    --silver-soft: rgba(201, 201, 206, 0.16);
+
+    --primary-color: #7A1F2B;
+    --primary-hover: #98303F;
+    --secondary-color: #C9C9CE;
+    --accent-color: #C9C9CE;
+    --button-color: #7A1F2B;
+    --on-primary: #FFFFFF;
+    --logo-subtitle-color: #C9C9CE;
+
+    --background-color: #0B0B0C;
+    --surface-color: #121214;
+    --surface-raised: #17171A;
+    --footer-bg: #0B0B0C;
+    --text-color: #E9E9EC;
+    --text-muted: #9A9AA2;
+
+    --border-color: rgba(233, 233, 236, 0.12);
+    --glass-bg: rgba(255, 255, 255, 0.04);
+    --glass-border: rgba(201, 201, 206, 0.18);
+    --nav-bg: rgba(11, 11, 12, 0.72);
+    --field-bg: rgba(255, 255, 255, 0.04);
+    --overlay: rgba(6, 6, 7, 0.72);
+    --veil-color: rgba(18, 18, 20, 0.68);
+    --sage-soft: rgba(201, 201, 206, 0.16);
+    --sage-dark: #C9C9CE;
+    --terracotta-soft: rgba(122, 31, 43, 0.22);
+
+    --shadow-soft: 0 24px 80px rgba(0, 0, 0, 0.55);
+    --shadow-button: 0 18px 40px rgba(122, 31, 43, 0.35);
+
+    --font-heading: 'Playfair Display', serif;
+    --font-body: 'Montserrat', sans-serif;
+    --font-logo: 'Playfair Display', serif;
+}
+
+html[lang="ar"] {
+    --font-heading: 'El Messiri', 'Playfair Display', serif;
+    --font-body: 'Tajawal', 'Montserrat', sans-serif;
+}
+
+html[data-theme="light"] {
+    --background-color: #FAFAF9;
+    --surface-color: #F2F2F0;
+    --surface-raised: #FFFFFF;
+    --footer-bg: #F2F2F0;
+    --text-color: #17171A;
+    --text-muted: #5C5C64;
+
+    --silver: #6E6E76;
+    --silver-soft: rgba(23, 23, 26, 0.06);
+    --secondary-color: #6E6E76;
+    --accent-color: #6E6E76;
+    --logo-subtitle-color: #6E6E76;
+    --sage-dark: #6E6E76;
+    --sage-soft: rgba(23, 23, 26, 0.06);
+    --burgundy-soft: rgba(122, 31, 43, 0.10);
+    --terracotta-soft: rgba(122, 31, 43, 0.10);
+
+    --border-color: rgba(23, 23, 26, 0.12);
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-border: rgba(23, 23, 26, 0.12);
+    --nav-bg: rgba(250, 250, 249, 0.82);
+    --field-bg: rgba(0, 0, 0, 0.035);
+    --overlay: rgba(23, 23, 26, 0.42);
+    --veil-color: rgba(250, 250, 249, 0.76);
+    --primary-hover: #8A2130;
+    --shadow-soft: 0 24px 70px rgba(23, 23, 26, 0.08);
+    --shadow-button: 0 16px 36px rgba(110, 20, 35, 0.22);
+}

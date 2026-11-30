@@ -1,0 +1,205 @@
+// Explain: Studio interactions for language, theme, navigation, and cart count.
+/* VELURA — global storefront: language + theme switching, navigation, header bag badge, WhatsApp links, toasts */
+(function () {
+    'use strict';
+
+    var LANG_KEY = 'velura_lang';
+    var THEME_KEY = 'velura_theme';
+    var DEFAULT_LANG = 'ar';
+    var DEFAULT_THEME = 'dark';
+    var WHATSAPP_NUMBER = '201233305214';
+    var toastTimer = null;
+
+    function safeGet(key) {
+        try { return window.localStorage.getItem(key); } catch (error) { return null; }
+    }
+
+    function safeSet(key, value) {
+        try { window.localStorage.setItem(key, value); } catch (error) { return; }
+    }
+
+    function currentLang() {
+        return safeGet(LANG_KEY) === 'en' ? 'en' : DEFAULT_LANG;
+    }
+
+    function currentTheme() {
+        return safeGet(THEME_KEY) === 'light' ? 'light' : DEFAULT_THEME;
+    }
+
+    function whatsAppMessage(lang) {
+        if (lang === 'en') {
+            return "Hello VELURA \uD83D\uDC4B I would like to know more about your pieces.";
+        }
+        return 'مرحباً VELURA \uD83D\uDC4B أرغب في الاستفسار عن منتجاتكم.';
+    }
+
+    function whatsAppUrl(message) {
+        return 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(message);
+    }
+
+    function updateWhatsAppLinks() {
+        var lang = document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'ar';
+        var url = whatsAppUrl(whatsAppMessage(lang));
+        document.querySelectorAll('[data-whatsapp-link]').forEach(function (el) {
+            if (el.tagName === 'A') { el.setAttribute('href', url); }
+        });
+    }
+
+    function applyLang(lang) {
+        var root = document.documentElement;
+        root.setAttribute('lang', lang);
+        root.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+
+        document.querySelectorAll('[data-ph-ar]').forEach(function (el) {
+            var value = lang === 'ar'
+                ? el.getAttribute('data-ph-ar')
+                : (el.getAttribute('data-ph-en') || el.getAttribute('data-ph-ar'));
+            el.setAttribute('placeholder', value || '');
+        });
+
+        document.querySelectorAll('[data-aria-ar]').forEach(function (el) {
+            var value = lang === 'ar'
+                ? el.getAttribute('data-aria-ar')
+                : (el.getAttribute('data-aria-en') || el.getAttribute('data-aria-ar'));
+            el.setAttribute('aria-label', value || '');
+        });
+
+        document.querySelectorAll('option[data-ar]').forEach(function (opt) {
+            opt.textContent = lang === 'ar'
+                ? (opt.getAttribute('data-ar') || '')
+                : (opt.getAttribute('data-en') || opt.getAttribute('data-ar') || '');
+        });
+
+        var body = document.body;
+        if (body) {
+            var titleAr = body.getAttribute('data-title-ar');
+            var titleEn = body.getAttribute('data-title-en');
+            if (lang === 'en' && titleEn) {
+                document.title = titleEn;
+            } else if (titleAr) {
+                document.title = titleAr;
+            }
+        }
+
+        updateWhatsAppLinks();
+        document.dispatchEvent(new window.CustomEvent('velura:langchange', { detail: { lang: lang } }));
+    }
+
+    function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
+    }
+
+    function showToast(arText, enText, variant) {
+        var toast = document.getElementById('veluraToast');
+        if (!toast) { return; }
+        toast.innerHTML = '<span data-lang="ar">' + arText + '</span><span data-lang="en">' + enText + '</span>';
+        toast.classList.toggle('is-error', variant === 'error');
+        toast.classList.add('is-visible');
+        if (toastTimer) { window.clearTimeout(toastTimer); }
+        toastTimer = window.setTimeout(function () {
+            toast.classList.remove('is-visible');
+        }, 3200);
+    }
+
+    function refreshCartCount() {
+        var badge = document.getElementById('cartCount');
+        if (!badge || !window.OrderSystem) { return; }
+        window.OrderSystem.getCart().then(function (res) {
+            if (!res || !res.success || !Array.isArray(res.cart)) { return; }
+            var total = 0;
+            res.cart.forEach(function (row) { total += Number(row.count) || 0; });
+            if (total > 0) {
+                badge.textContent = total > 99 ? '99+' : String(total);
+                badge.classList.add('is-visible');
+            } else {
+                badge.textContent = '';
+                badge.classList.remove('is-visible');
+            }
+        }).catch(function () { return; });
+    }
+
+    function money(amount) {
+        var value = Number(amount) || 0;
+        if (window.CurrencySystem && typeof window.CurrencySystem.format === 'function') {
+            return window.CurrencySystem.format(value);
+        }
+        return String(value);
+    }
+
+    function moneyText(amount) {
+        var html = money(amount);
+        var holder = document.createElement('textarea');
+        holder.innerHTML = html;
+        return holder.value;
+    }
+
+    function openNav() {
+        var overlay = document.getElementById('navOverlay');
+        if (!overlay) { return; }
+        overlay.classList.add('is-open');
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeNav() {
+        var overlay = document.getElementById('navOverlay');
+        if (!overlay) { return; }
+        overlay.classList.remove('is-open');
+        overlay.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+
+    window.veluraToast = showToast;
+    window.veluraRefreshCartCount = refreshCartCount;
+    window.veluraWhatsAppUrl = whatsAppUrl;
+    window.veluraMoney = money;
+    window.veluraMoneyText = moneyText;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        applyTheme(currentTheme());
+        applyLang(currentLang());
+
+        document.querySelectorAll('[data-lang-toggle]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var next = currentLang() === 'ar' ? 'en' : 'ar';
+                safeSet(LANG_KEY, next);
+                applyLang(next);
+            });
+        });
+
+        document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var next = currentTheme() === 'dark' ? 'light' : 'dark';
+                safeSet(THEME_KEY, next);
+                applyTheme(next);
+            });
+        });
+
+        var navOpenButton = document.getElementById('navOpenButton');
+        if (navOpenButton) { navOpenButton.addEventListener('click', openNav); }
+
+        var navCloseButton = document.getElementById('navCloseButton');
+        if (navCloseButton) { navCloseButton.addEventListener('click', closeNav); }
+
+        var overlay = document.getElementById('navOverlay');
+        if (overlay) {
+            overlay.addEventListener('click', function (event) {
+                if (event.target === overlay) { closeNav(); }
+            });
+        }
+
+        document.querySelectorAll('.nav-close-link').forEach(function (link) {
+            link.addEventListener('click', closeNav);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') { closeNav(); }
+        });
+
+        document.querySelectorAll('[data-year]').forEach(function (el) {
+            el.textContent = String(new Date().getFullYear());
+        });
+
+        refreshCartCount();
+    });
+})();

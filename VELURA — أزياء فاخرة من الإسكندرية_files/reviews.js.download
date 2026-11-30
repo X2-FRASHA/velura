@@ -1,0 +1,130 @@
+// Explain: Handles customer review submission and average rating display.
+/* VELURA — customer rating + reviews: submits a new review and refreshes the average instantly */
+(function () {
+    'use strict';
+
+    var rating = 0;
+
+    function escapeHtml(value) {
+        return String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function starMarkup(value) {
+        var html = '';
+        for (var i = 1; i <= 5; i += 1) {
+            html += '<i class="fa-solid fa-star' + (i <= value ? ' is-filled' : '') + '"></i>';
+        }
+        return html;
+    }
+
+    function refreshAverage() {
+        var sum = 0;
+        var count = 0;
+        document.querySelectorAll('#reviewsList [data-rating]').forEach(function (card) {
+            var value = Number(card.getAttribute('data-rating'));
+            if (value > 0) { sum += value; count += 1; }
+        });
+        var average = count ? (sum / count) : 0;
+        var valueNode = document.getElementById('ratingAverageValue');
+        var countNode = document.getElementById('ratingCountValue');
+        var starsNode = document.getElementById('ratingAverageStars');
+        if (valueNode) { valueNode.textContent = average ? average.toFixed(1) : '0.0'; }
+        if (countNode) { countNode.textContent = String(count); }
+        if (starsNode) { starsNode.innerHTML = starMarkup(Math.round(average)); }
+    }
+
+    function setRating(value) {
+        rating = value;
+        var hidden = document.getElementById('ratingValue');
+        if (hidden) { hidden.value = String(value); }
+        document.querySelectorAll('[data-set-rating]').forEach(function (button) {
+            var buttonValue = Number(button.getAttribute('data-set-rating'));
+            button.classList.toggle('is-active', buttonValue <= value);
+        });
+    }
+
+    function buildCard(review) {
+        var card = document.createElement('article');
+        card.className = 'review-card';
+        card.setAttribute('data-rating', String(review.rating));
+        var nameEn = review.name_en || review.name;
+        var commentEn = review.comment_en || review.comment || '';
+        card.innerHTML =
+            '<div class="flex items-center justify-between gap-4">' +
+                '<p class="font-semibold"><span data-lang="ar">' + escapeHtml(review.name) + '</span><span data-lang="en">' + escapeHtml(nameEn) + '</span></p>' +
+                '<div class="stars" aria-hidden="true">' + starMarkup(Number(review.rating) || 0) + '</div>' +
+            '</div>' +
+            '<p class="mt-3 leading-7 text-[var(--text-muted)]"><span data-lang="ar">' + escapeHtml(review.comment || '') + '</span><span data-lang="en">' + escapeHtml(commentEn) + '</span></p>';
+        return card;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var form = document.getElementById('reviewForm');
+        if (!form) { return; }
+
+        document.querySelectorAll('[data-set-rating]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                setRating(Number(button.getAttribute('data-set-rating')) || 0);
+            });
+        });
+
+        refreshAverage();
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var status = form.querySelector('[data-review-status]');
+            var nameInput = form.querySelector('[name="reviewName"]');
+            var commentInput = form.querySelector('[name="reviewComment"]');
+            var submitButton = form.querySelector('button[type="submit"]');
+
+            function show(type, arText, enText) {
+                if (!status) { return; }
+                status.className = 'form-status ' + type;
+                status.innerHTML = '<span data-lang="ar">' + arText + '</span><span data-lang="en">' + enText + '</span>';
+            }
+
+            if (!nameInput || nameInput.value.trim().length < 2) {
+                show('error', 'يرجى كتابة اسمك.', 'Please enter your name.');
+                if (nameInput) { nameInput.focus(); }
+                return;
+            }
+            if (!rating) {
+                show('error', 'يرجى اختيار عدد النجوم.', 'Please choose a star rating.');
+                return;
+            }
+            if (!window.DataSystem || typeof window.DataSystem.create !== 'function') {
+                show('error', 'الخدمة غير متاحة حالياً.', 'Service is unavailable right now.');
+                return;
+            }
+
+            if (submitButton) { submitButton.disabled = true; }
+            show('success', 'جارٍ إرسال تقييمك...', 'Sending your review...');
+
+            window.DataSystem.create('reviews', {
+                name: nameInput.value.trim(),
+                rating: rating,
+                comment: commentInput ? commentInput.value.trim() : ''
+            }).then(function (res) {
+                if (res && res.success) {
+                    var list = document.getElementById('reviewsList');
+                    if (list) { list.prepend(buildCard({ name: nameInput.value.trim(), rating: rating, comment: commentInput ? commentInput.value.trim() : '' })); }
+                    refreshAverage();
+                    form.reset();
+                    setRating(0);
+                    show('success', 'شكراً لك! تم نشر تقييمك.', 'Thank you! Your review is live.');
+                    if (window.veluraToast) { window.veluraToast('شكراً لمشاركتك تقييمك', 'Thanks for sharing your rating'); }
+                } else {
+                    show('error', 'تعذّر إرسال التقييم، حاول مرة أخرى.', 'Could not send your review, please try again.');
+                }
+            }).catch(function () {
+                show('error', 'تعذّر إرسال التقييم، حاول مرة أخرى.', 'Could not send your review, please try again.');
+            }).then(function () {
+                if (submitButton) { submitButton.disabled = false; }
+            });
+        });
+    });
+})();
